@@ -21,6 +21,10 @@
       gap: 12px;
       margin-bottom: 12px;
     }
+    .button-row {
+      display: flex;
+      gap: 12px;
+    }
     input[type="text"] {
       width: 100%;
       padding: 12px 14px;
@@ -58,8 +62,11 @@
   <h1>YouTube 埋め込みプレイヤー</h1>
 
   <div class="form-col">
-    <input type="text" id="yt-url" placeholder="コピーしたYouTubeのURLを貼り付けて作成">
-    <button type="button" onclick="pasteAndCreate()">作成</button>
+    <input type="text" id="yt-url" placeholder="YouTubeのURLを入力、または「貼り付け」を押してください">
+    <div class="button-row">
+      <button type="button" onclick="createFromInput()">作成</button>
+      <button type="button" onclick="pasteFromClipboard()">貼り付け</button>
+    </div>
   </div>
 
   <div class="error" id="error-msg"></div>
@@ -102,28 +109,31 @@
       return null;
     }
 
-    async function pasteAndCreate() {
+    async function pasteFromClipboard() {
+      const inputEl = document.getElementById('yt-url');
+      const errorEl = document.getElementById('error-msg');
+
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          errorEl.textContent = 'この環境ではクリップボードからの自動貼り付けに対応していません。直接貼り付けてください。';
+          return;
+        }
+        const clipText = await navigator.clipboard.readText();
+        inputEl.value = (clipText || '').trim();
+        errorEl.textContent = '';
+      } catch (err) {
+        errorEl.textContent = 'クリップボードを読み取れませんでした。ブラウザの許可を確認するか、手動で貼り付けてください。';
+      }
+    }
+
+    function createFromInput() {
       const inputEl = document.getElementById('yt-url');
       const errorEl = document.getElementById('error-msg');
       const playerArea = document.getElementById('player-area');
 
-      try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const clipText = await navigator.clipboard.readText();
-          if (clipText) {
-            inputEl.value = clipText.trim();
-          }
-        }
-      } catch (err) {
-        if (!inputEl.value.trim()) {
-          errorEl.textContent = 'クリップボードを読み取れませんでした。URLを入力欄に貼り付けてから「作成」を押してください。';
-          return;
-        }
-      }
-
       const videoId = extractVideoId(inputEl.value);
       if (!videoId) {
-        errorEl.textContent = '有効なYouTubeのURLを入力またはコピーしてください。';
+        errorEl.textContent = '有効なYouTubeのURLを入力してください。';
         playerArea.innerHTML = '';
         return;
       }
