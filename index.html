@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube 埋め込みページ作成</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 0 16px;
+      line-height: 1.6;
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .error {
+      color: #c62828;
+      margin-bottom: 12px;
+      min-height: 1.4em;
+    }
+    .player-box {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* 16:9 */
+      background: #000;
+      margin-top: 16px;
+    }
+    .player-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .code-area {
+      width: 100%;
+      height: 100px;
+      margin-top: 16px;
+      font-family: monospace;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>YouTube 埋め込みページ作成</h1>
+
+  <div class="form-row">
+    <input type="text" id="yt-url" placeholder="YouTubeのURLを貼り付け（例: https://youtu.be/xxxx）">
+    <button type="button" onclick="createEmbed()">作成</button>
+  </div>
+
+  <div class="error" id="error-msg"></div>
+
+  <!-- 埋め込み表示エリア -->
+  <div id="player-area"></div>
+
+  <!-- 他のHTMLに貼り付けたい場合用の埋め込みコード -->
+  <div id="snippet-area" style="display:none;">
+    <label for="embed-code">埋め込み用HTMLコード:</label>
+    <textarea id="embed-code" class="code-area" readonly></textarea>
+    <button type="button" onclick="copyCode()">コードをコピー</button>
+  </div>
+
+  <script>
+    function extractVideoId(input) {
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+
+      // 11文字の動画IDを直接入力した場合にも対応
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+        return trimmed;
+      }
+
+      try {
+        const url = new URL(trimmed);
+        const host = url.hostname.replace(/^www\./, '');
+
+        if (host === 'youtu.be') {
+          const id = url.pathname.split('/').filter(Boolean)[0];
+          return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+        }
+
+        if (host === 'youtube.com' || host === 'm.youtube.com') {
+          if (url.pathname === '/watch') {
+            const id = url.searchParams.get('v');
+            return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          const parts = url.pathname.split('/').filter(Boolean);
+          if (['embed', 'shorts', 'live', 'v'].includes(parts[0]) && parts[1]) {
+            return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+          }
+        }
+      } catch (e) {
+        return null;
+      }
+      return null;
+    }
+
+    function createEmbed() {
+      const inputVal = document.getElementById('yt-url').value;
+      const errorEl = document.getElementById('error-msg');
+      const playerArea = document.getElementById('player-area');
+      const snippetArea = document.getElementById('snippet-area');
+      const codeTextarea = document.getElementById('embed-code');
+
+      const videoId = extractVideoId(inputVal);
+      if (!videoId) {
+        errorEl.textContent = '有効なYouTubeのURLを入力してください。';
+        playerArea.innerHTML = '';
+        snippetArea.style.display = 'none';
+        return;
+      }
+
+      errorEl.textContent = '';
+      const embedSrc = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+
+      playerArea.innerHTML = `
+        <div class="player-box">
+          <iframe
+            src="${embedSrc}"
+            title="YouTube video player"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+      `;
+
+      codeTextarea.value = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}" title="YouTube video player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+      snippetArea.style.display = 'block';
+    }
+
+    function copyCode() {
+      const textarea = document.getElementById('embed-code');
+      navigator.clipboard.writeText(textarea.value);
+    }
+  </script>
+</body>
+</html>
