@@ -2,28 +2,33 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YouTube 埋め込みページ作成</title>
+  <meta name="viewport" content="width=1024">
+  <title>YouTube 埋め込みプレイヤー</title>
   <style>
     body {
       font-family: sans-serif;
-      max-width: 800px;
+      width: 960px;
+      max-width: 100%;
       margin: 30px auto;
-      padding: 0 16px;
+      padding: 0 20px;
       line-height: 1.6;
+      box-sizing: border-box;
     }
-    .form-row {
+    .form-col {
       display: flex;
-      gap: 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
       margin-bottom: 12px;
     }
     input[type="text"] {
-      flex: 1;
-      padding: 10px 12px;
+      width: 100%;
+      padding: 12px 14px;
       font-size: 16px;
+      box-sizing: border-box;
     }
     button {
-      padding: 10px 20px;
+      padding: 12px 28px;
       font-size: 16px;
       cursor: pointer;
     }
@@ -46,36 +51,21 @@
       height: 100%;
       border: 0;
     }
-    .code-area {
-      width: 100%;
-      height: 100px;
-      margin-top: 16px;
-      font-family: monospace;
-      font-size: 13px;
-      box-sizing: border-box;
-    }
   </style>
 </head>
 <body>
 
-  <h1>YouTube 埋め込みページ作成</h1>
+  <h1>YouTube 埋め込みプレイヤー</h1>
 
-  <div class="form-row">
-    <input type="text" id="yt-url" placeholder="YouTubeのURLを貼り付け（例: https://youtu.be/xxxx）">
-    <button type="button" onclick="createEmbed()">作成</button>
+  <div class="form-col">
+    <input type="text" id="yt-url" placeholder="コピーしたYouTubeのURLを貼り付けて作成">
+    <button type="button" onclick="pasteAndCreate()">作成</button>
   </div>
 
   <div class="error" id="error-msg"></div>
 
   <!-- 埋め込み表示エリア -->
   <div id="player-area"></div>
-
-  <!-- 他のHTMLに貼り付けたい場合用の埋め込みコード -->
-  <div id="snippet-area" style="display:none;">
-    <label for="embed-code">埋め込み用HTMLコード:</label>
-    <textarea id="embed-code" class="code-area" readonly></textarea>
-    <button type="button" onclick="copyCode()">コードをコピー</button>
-  </div>
 
   <script>
     function extractVideoId(input) {
@@ -112,18 +102,29 @@
       return null;
     }
 
-    function createEmbed() {
-      const inputVal = document.getElementById('yt-url').value;
+    async function pasteAndCreate() {
+      const inputEl = document.getElementById('yt-url');
       const errorEl = document.getElementById('error-msg');
       const playerArea = document.getElementById('player-area');
-      const snippetArea = document.getElementById('snippet-area');
-      const codeTextarea = document.getElementById('embed-code');
 
-      const videoId = extractVideoId(inputVal);
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clipText = await navigator.clipboard.readText();
+          if (clipText) {
+            inputEl.value = clipText.trim();
+          }
+        }
+      } catch (err) {
+        if (!inputEl.value.trim()) {
+          errorEl.textContent = 'クリップボードを読み取れませんでした。URLを入力欄に貼り付けてから「作成」を押してください。';
+          return;
+        }
+      }
+
+      const videoId = extractVideoId(inputEl.value);
       if (!videoId) {
-        errorEl.textContent = '有効なYouTubeのURLを入力してください。';
+        errorEl.textContent = '有効なYouTubeのURLを入力またはコピーしてください。';
         playerArea.innerHTML = '';
-        snippetArea.style.display = 'none';
         return;
       }
 
@@ -141,14 +142,6 @@
           </iframe>
         </div>
       `;
-
-      codeTextarea.value = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}" title="YouTube video player" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-      snippetArea.style.display = 'block';
-    }
-
-    function copyCode() {
-      const textarea = document.getElementById('embed-code');
-      navigator.clipboard.writeText(textarea.value);
     }
   </script>
 </body>
