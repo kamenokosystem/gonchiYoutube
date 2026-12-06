@@ -62,7 +62,7 @@
   <h1>YouTube 埋め込みプレイヤー</h1>
 
   <div class="form-col">
-    <input type="text" id="yt-url" placeholder="YouTubeのURLを入力、または「貼り付け」を押してください">
+    <input type="text" id="yt-url" placeholder="YouTubeのURLを入力、または「貼り付け」を押してください" onclick="clearInput()">
     <div class="button-row">
       <button type="button" onclick="createFromInput()">作成</button>
       <button type="button" onclick="pasteFromClipboard()">貼り付け</button>
@@ -75,6 +75,11 @@
   <div id="player-area"></div>
 
   <script>
+    function clearInput() {
+      const inputEl = document.getElementById('yt-url');
+      inputEl.value = '';
+    }
+
     function extractVideoId(input) {
       const trimmed = input.trim();
       if (!trimmed) return null;
