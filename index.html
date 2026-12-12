@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1024">
-  <title>YouTube 埋め込みプレイヤー</title>
+  <title>YouTube URL オープナー</title>
   <style>
     body {
       font-family: sans-serif;
@@ -14,6 +15,7 @@
       line-height: 1.6;
       box-sizing: border-box;
     }
+
     .form-col {
       display: flex;
       flex-direction: column;
@@ -21,48 +23,44 @@
       gap: 12px;
       margin-bottom: 12px;
     }
+
     .button-row {
       display: flex;
       gap: 12px;
     }
+
     input[type="text"] {
       width: 100%;
       padding: 12px 14px;
       font-size: 16px;
       box-sizing: border-box;
     }
+
     button {
       padding: 12px 28px;
       font-size: 16px;
       cursor: pointer;
     }
+
     .error {
       color: #c62828;
       margin-bottom: 12px;
       min-height: 1.4em;
     }
-    .player-box {
-      position: relative;
-      width: 100%;
-      padding-top: 56.25%; /* 16:9 */
-      background: #000;
-      margin-top: 16px;
-    }
-    .player-box iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
   </style>
 </head>
 <body>
 
-  <h1>YouTube 埋め込みプレイヤー</h1>
+  <h1>YouTube URL オープナー</h1>
 
   <div class="form-col">
-    <input type="text" id="yt-url" placeholder="YouTubeのURLを入力、または「貼り付け」を押してください" onclick="clearInput()">
+    <input
+      type="text"
+      id="yt-url"
+      placeholder="YouTubeのURLを入力、または「貼り付け」を押してください"
+      onclick="clearInput()"
+    >
+
     <div class="button-row">
       <button type="button" onclick="createFromInput()">作成</button>
       <button type="button" onclick="pasteFromClipboard()">貼り付け</button>
@@ -70,9 +68,6 @@
   </div>
 
   <div class="error" id="error-msg"></div>
-
-  <!-- 埋め込み表示エリア -->
-  <div id="player-area"></div>
 
   <script>
     function clearInput() {
@@ -82,9 +77,10 @@
 
     function extractVideoId(input) {
       const trimmed = input.trim();
+
       if (!trimmed) return null;
 
-      // 11文字の動画IDを直接入力した場合にも対応
+      // 11文字の動画IDを直接入力した場合
       if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
         return trimmed;
       }
@@ -95,22 +91,40 @@
 
         if (host === 'youtu.be') {
           const id = url.pathname.split('/').filter(Boolean)[0];
-          return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+
+          return id && /^[a-zA-Z0-9_-]{11}$/.test(id)
+            ? id
+            : null;
         }
 
-        if (host === 'youtube.com' || host === 'm.youtube.com') {
+        if (
+          host === 'youtube.com' ||
+          host === 'm.youtube.com'
+        ) {
           if (url.pathname === '/watch') {
             const id = url.searchParams.get('v');
-            return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+
+            return id && /^[a-zA-Z0-9_-]{11}$/.test(id)
+              ? id
+              : null;
           }
+
           const parts = url.pathname.split('/').filter(Boolean);
-          if (['embed', 'shorts', 'live', 'v'].includes(parts[0]) && parts[1]) {
-            return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+
+          if (
+            ['embed', 'shorts', 'live', 'v'].includes(parts[0]) &&
+            parts[1]
+          ) {
+            return /^[a-zA-Z0-9_-]{11}$/.test(parts[1])
+              ? parts[1]
+              : null;
           }
         }
+
       } catch (e) {
         return null;
       }
+
       return null;
     }
 
@@ -119,45 +133,52 @@
       const errorEl = document.getElementById('error-msg');
 
       try {
-        if (!navigator.clipboard || !navigator.clipboard.readText) {
-          errorEl.textContent = 'この環境ではクリップボードからの自動貼り付けに対応していません。直接貼り付けてください。';
+        if (
+          !navigator.clipboard ||
+          !navigator.clipboard.readText
+        ) {
+          errorEl.textContent =
+            'この環境ではクリップボードからの自動貼り付けに対応していません。直接貼り付けてください。';
           return;
         }
+
         const clipText = await navigator.clipboard.readText();
+
         inputEl.value = (clipText || '').trim();
         errorEl.textContent = '';
+
       } catch (err) {
-        errorEl.textContent = 'クリップボードを読み取れませんでした。ブラウザの許可を確認するか、手動で貼り付けてください。';
+        errorEl.textContent =
+          'クリップボードを読み取れませんでした。ブラウザの許可を確認するか、手動で貼り付けてください。';
       }
     }
 
     function createFromInput() {
       const inputEl = document.getElementById('yt-url');
       const errorEl = document.getElementById('error-msg');
-      const playerArea = document.getElementById('player-area');
 
       const videoId = extractVideoId(inputEl.value);
+
       if (!videoId) {
-        errorEl.textContent = '有効なYouTubeのURLを入力してください。';
-        playerArea.innerHTML = '';
+        errorEl.textContent =
+          '有効なYouTubeのURLを入力してください。';
         return;
       }
 
       errorEl.textContent = '';
-      const embedSrc = `https://www.youtube.com/embed/${videoId}`;
 
-      playerArea.innerHTML = `
-        <div class="player-box">
-          <iframe
-            src="${embedSrc}"
-            title="YouTube video player"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen>
-          </iframe>
-        </div>
-      `;
+      // URLを作成
+      const targetUrl =
+        'https://www.yout-ube.com/watch?v=' + videoId;
+
+      // 新しいタブで開く
+      window.open(
+        targetUrl,
+        '_blank',
+        'noopener,noreferrer'
+      );
     }
   </script>
+
 </body>
 </html>
