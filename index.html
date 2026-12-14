@@ -44,7 +44,7 @@
     .player-box {
       position: relative;
       width: 100%;
-      padding-top: 56.25%; /* 16:9 */
+      padding-top: 56.25%;
       background: #000;
       margin-top: 16px;
     }
@@ -84,7 +84,7 @@
       const trimmed = input.trim();
       if (!trimmed) return null;
 
-      // 11文字の動画IDを直接入力した場合にも対応
+      // 11文字の動画IDを直接入力した場合
       if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
         return trimmed;
       }
@@ -103,7 +103,9 @@
             const id = url.searchParams.get('v');
             return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
           }
+
           const parts = url.pathname.split('/').filter(Boolean);
+
           if (['embed', 'shorts', 'live', 'v'].includes(parts[0]) && parts[1]) {
             return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
           }
@@ -111,6 +113,7 @@
       } catch (e) {
         return null;
       }
+
       return null;
     }
 
@@ -123,6 +126,7 @@
           errorEl.textContent = 'この環境ではクリップボードからの自動貼り付けに対応していません。直接貼り付けてください。';
           return;
         }
+
         const clipText = await navigator.clipboard.readText();
         inputEl.value = (clipText || '').trim();
         errorEl.textContent = '';
@@ -137,6 +141,7 @@
       const playerArea = document.getElementById('player-area');
 
       const videoId = extractVideoId(inputEl.value);
+
       if (!videoId) {
         errorEl.textContent = '有効なYouTubeのURLを入力してください。';
         playerArea.innerHTML = '';
@@ -144,7 +149,9 @@
       }
 
       errorEl.textContent = '';
-      const embedSrc = `https://www.youtube.com/embed/${videoId}`;
+
+      // Cookieを制限するYouTubeプライバシー強化モード
+      const embedSrc = `https://www.youtube-nocookie.com/embed/${videoId}`;
 
       playerArea.innerHTML = `
         <div class="player-box">
